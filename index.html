@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Escape Room | ACM SRM SIGAPP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{ --accent: #00aaff; }
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      color: white;
+      text-align: center;
+      /* perspective for 3D children */
+      perspective: 900px;
+      perspective-origin: 50% 40%;
+      overflow: hidden;
+    }
+
+    /* background container for particles and 3D objects */
+    .bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: visible;
+      transform-style: preserve-3d;
+    }
+
+    .particle {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(0,170,255,0.95), rgba(0,170,255,0.25) 35%, rgba(0,170,255,0.05) 55%, transparent 70%);
+      filter: blur(10px);
+      transform: translate3d(0,0,0);
+      opacity: 0.25;
+      will-change: transform, opacity;
+      animation: float var(--dur, 18s) linear infinite;
+    }
+
+    @keyframes float {
+      0% { transform: translateY(0) translateX(0) rotate(0deg); }
+      50% { transform: translateY(-30vh) translateX(8vw) rotate(180deg); }
+      100% { transform: translateY(0) translateX(0) rotate(360deg); }
+    }
+
+    /* 3D object wrapper holds depth via translateZ, inner .obj animates in-plane */
+    .obj-wrap {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .obj {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), rgba(0,170,255,0.2) 40%, rgba(0,170,255,0.06) 60%);
+      filter: blur(6px);
+      opacity: 0.85;
+      transform-origin: center;
+      animation: drift 8s ease-in-out infinite alternate;
+    }
+
+    @keyframes drift {
+      from { transform: translate3d(0,0,0) scale(0.95) rotate(0deg); }
+      to { transform: translate3d(6px,-18px,0) scale(1.06) rotate(18deg); }
+    }
+
+    /* Logo wrapper so we can add halo/rings */
+    .logo-wrap {
+      position: relative;
+      display: inline-block;
+      z-index: 2; /* above particles */
+      margin-bottom: 20px;
+      width: 190px;
+      height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+    }
+
+    .logo {
+      width: 140px; /* increased size */
+      height: auto;
+      border-radius: 14px;
+      box-shadow: 0 8px 36px rgba(0,0,0,0.55), 0 0 22px rgba(0,170,255,0.14) inset;
+      animation: fadeIn 1.2s ease-in-out, bob 6s ease-in-out infinite;
+      position: relative;
+      z-index: 3;
+      background: rgba(255,255,255,0.02);
+    }
+
+    /* rotating halo */
+    .logo-halo {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 230px; /* scaled to match larger logo */
+      height: 230px;
+      border-radius: 50%;
+      z-index: 1;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      background: conic-gradient(from 0deg, rgba(0,255,200,0.06), rgba(0,170,255,0.12), rgba(0,255,200,0.06));
+      filter: blur(12px);
+      animation: rotate 12s linear infinite, pulse 3.8s ease-in-out infinite;
+      opacity: 0.95;
+    }
+
+    @keyframes rotate { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+    @keyframes pulse { 0%{opacity:.7;transform:translate(-50%,-50%) scale(.98)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.03)}100%{opacity:.7;transform:translate(-50%,-50%) scale(.98)} }
+    @keyframes bob { 0%{transform:translateY(0)}50%{transform:translateY(-6px)}100%{transform:translateY(0)} }
+
+    h1 { font-size: 2.8rem; font-weight:700; margin-bottom:10px; color: var(--accent); z-index:2; }
+
+    .error-text { font-size:1.5rem; font-weight:500; background: rgba(255,255,255,0.1); padding:15px 30px; border-radius:12px; box-shadow:0 0 15px rgba(0,170,255,0.3); animation: glow 2s ease-in-out infinite alternate; z-index:2; }
+
+    @keyframes fadeIn { from{opacity:0;transform:translateY(-20px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes glow { from{box-shadow:0 0 10px rgba(0,170,255,0.2)} to{box-shadow:0 0 25px rgba(0,170,255,0.7)} }
+
+    footer{ position:absolute; bottom:20px; font-size:0.9rem; opacity:0.8; z-index:2 }
+
+    /* Respect reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      .particle, .obj, .logo { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D background + particles -->
+  <div class="bg" aria-hidden="true"></div>
+
+  <!-- logo with halo -->
+  <div class="logo-wrap">
+    <div class="logo-halo" aria-hidden="true"></div>
+    <img src="acm logo.jpg" alt="ACM SRM SIGAPP Logo" class="logo">
+  </div>
+
+  <h1>AI Escape Room</h1>
+  <div class="error-text">Oops 404! Wrong QR, Try Another one !</div>
+  <footer>© 2025 ACM SRM SIGAPP | All Rights Reserved</footer>
+
+  <script>
+    // respect reduced motion
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // existing particles
+    (function createParticles(){
+      const bg = document.querySelector('.bg');
+      if(!bg) return;
+      const COUNT = 18;
+      for(let i=0;i<COUNT;i++){
+        const el = document.createElement('div');
+        el.className = 'particle';
+        const size = Math.floor(20 + Math.random()*140);
+        el.style.width = size + 'px';
+        el.style.height = size + 'px';
+        el.style.left = (Math.random()*120 - 10) + '%';
+        el.style.top = (Math.random()*120 - 10) + '%';
+        const dur = (10 + Math.random()*30).toFixed(2) + 's';
+        el.style.setProperty('--dur', dur);
+        el.style.opacity = (0.06 + Math.random()*0.35).toString();
+        el.style.filter = 'blur(' + (4 + Math.random()*20) + 'px)';
+        bg.appendChild(el);
+      }
+    })();
+
+    // 3D floating objects
+    (function create3DObjects(){
+      if(reduce) return; // skip heavy motion when user prefers reduced motion
+      const bg = document.querySelector('.bg');
+      if(!bg) return;
+      const COUNT = 8;
+      const objs = [];
+      for(let i=0;i<COUNT;i++){
+        const wrap = document.createElement('div');
+        wrap.className = 'obj-wrap';
+        // random position within viewport
+        const vw = Math.max(document.documentElement.clientWidth, window.innerWidth || 0);
+        const vh = Math.max(document.documentElement.clientHeight, window.innerHeight || 0);
+        const x = Math.random()*vw;
+        const y = Math.random()*vh;
+        const z = (Math.random()*1400 - 700); // depth -700..700
+        // set base transform with translateZ for depth
+        wrap.style.transform = `translate3d(${x}px, ${y}px, 0) translateZ(${z}px)`;
+        // store base values for parallax
+        wrap.dataset.baseX = x; wrap.dataset.baseY = y; wrap.dataset.baseZ = z;
+
+        const obj = document.createElement('div');
+        obj.className = 'obj';
+        const size = Math.floor(40 + Math.random()*120);
+        obj.style.width = size + 'px';
+        obj.style.height = size + 'px';
+        obj.style.opacity = (0.45 + Math.random()*0.6).toString();
+        obj.style.filter = 'blur(' + (2 + Math.random()*12) + 'px)';
+        // slightly different animation durations
+        obj.style.animationDuration = (6 + Math.random()*10).toFixed(2) + 's';
+
+        wrap.appendChild(obj);
+        bg.appendChild(wrap);
+        objs.push(wrap);
+      }
+
+      // mouse parallax
+      let lastMove = {x:0,y:0};
+      function onMove(e){
+        const cw = document.documentElement.clientWidth;
+        const ch = document.documentElement.clientHeight;
+        const mx = (e.clientX - cw/2) / (cw/2); // -1..1
+        const my = (e.clientY - ch/2) / (ch/2);
+        objs.forEach(wrap => {
+          const depth = parseFloat(wrap.dataset.baseZ) || 0;
+          const depthFactor = (depth / 1200); // -0.6 .. 0.6 approx
+          const bx = parseFloat(wrap.dataset.baseX) || 0;
+          const by = parseFloat(wrap.dataset.baseY) || 0;
+          const offsetX = -mx * 40 * depthFactor; // shift more for deeper objects
+          const offsetY = -my * 30 * depthFactor;
+          // subtle rotation by depth
+          const rotY = mx * 6 * depthFactor;
+          wrap.style.transform = `translate3d(${bx + offsetX}px, ${by + offsetY}px, 0) translateZ(${depth}px) rotateY(${rotY}deg)`;
+        });
+      }
+
+      window.addEventListener('mousemove', onMove, {passive:true});
+      window.addEventListener('touchmove', function(ev){
+        if(ev.touches && ev.touches[0]) onMove(ev.touches[0]);
+      }, {passive:true});
+
+      // small idle animation to slowly adjust positions over time
+      setInterval(()=>{
+        objs.forEach(wrap => {
+          const bx = parseFloat(wrap.dataset.baseX);
+          const by = parseFloat(wrap.dataset.baseY);
+          // nudge base positions slightly
+          wrap.dataset.baseX = bx + (Math.random()-0.5)*8;
+          wrap.dataset.baseY = by + (Math.random()-0.5)*6;
+        });
+      }, 1800);
+    })();
+  </script>
+</body>
+</html>
