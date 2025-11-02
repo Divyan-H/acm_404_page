@@ -6,7 +6,18 @@
   <title>AI Escape Room | ACM SRM SIGAPP</title>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
-    :root{ --accent: #00aaff; }
+    :root{
+      --accent: #00aaff;
+      /* logo/halo sizes (can be tuned) */
+      --logo-size: 140px;
+      --logo-wrap-size: 190px;
+      --logo-halo-size: 230px;
+      /* counts (JS fallback) */
+      --particle-count-large: 18;
+      --particle-count-small: 8;
+      --obj-count-large: 8;
+      --obj-count-small: 3;
+    }
     body {
       margin: 0;
       height: 100vh;
@@ -82,8 +93,8 @@
       display: inline-block;
       z-index: 2; /* above particles */
       margin-bottom: 20px;
-      width: 190px;
-      height: 190px;
+      width: var(--logo-wrap-size);
+      height: var(--logo-wrap-size);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -91,7 +102,7 @@
     }
 
     .logo {
-      width: 140px; /* increased size */
+      width: var(--logo-size);
       height: auto;
       border-radius: 14px;
       box-shadow: 0 8px 36px rgba(0,0,0,0.55), 0 0 22px rgba(0,170,255,0.14) inset;
@@ -107,8 +118,8 @@
       left: 50%;
       top: 50%;
       transform: translate(-50%, -50%);
-      width: 230px; /* scaled to match larger logo */
-      height: 230px;
+      width: var(--logo-halo-size);
+      height: var(--logo-halo-size);
       border-radius: 50%;
       z-index: 1;
       pointer-events: none;
@@ -123,9 +134,23 @@
     @keyframes pulse { 0%{opacity:.7;transform:translate(-50%,-50%) scale(.98)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.03)}100%{opacity:.7;transform:translate(-50%,-50%) scale(.98)} }
     @keyframes bob { 0%{transform:translateY(0)}50%{transform:translateY(-6px)}100%{transform:translateY(0)} }
 
-    h1 { font-size: 2.8rem; font-weight:700; margin-bottom:10px; color: var(--accent); z-index:2; }
+  /* responsive heading size */
+  h1 { font-size: clamp(1.6rem, 2.6vw + 1rem, 2.8rem); font-weight:700; margin-bottom:10px; color: var(--accent); z-index:2; }
 
-    .error-text { font-size:1.5rem; font-weight:500; background: rgba(255,255,255,0.1); padding:15px 30px; border-radius:12px; box-shadow:0 0 15px rgba(0,170,255,0.3); animation: glow 2s ease-in-out infinite alternate; z-index:2; }
+  /* main content wrapper to keep layout centered but responsive */
+  .content {
+    position: relative;
+    z-index: 2;
+    width: min(92vw, 900px);
+    box-sizing: border-box;
+    padding: clamp(12px, 3vw, 28px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(8px, 2.5vw, 18px);
+  }
+
+  .error-text { font-size:1.5rem; font-weight:500; background: rgba(255,255,255,0.1); padding:15px 30px; border-radius:12px; box-shadow:0 0 15px rgba(0,170,255,0.3); animation: glow 2s ease-in-out infinite alternate; z-index:2; max-width: 92vw; }
 
     @keyframes fadeIn { from{opacity:0;transform:translateY(-20px)} to{opacity:1;transform:translateY(0)} }
     @keyframes glow { from{box-shadow:0 0 10px rgba(0,170,255,0.2)} to{box-shadow:0 0 25px rgba(0,170,255,0.7)} }
@@ -136,20 +161,44 @@
     @media (prefers-reduced-motion: reduce) {
       .particle, .obj, .logo { animation: none !important; }
     }
+
+    /* Smaller screens: reduce sizes, reduce blur/particles/objects */
+    @media (max-width: 900px) {
+      :root{ --logo-size: 110px; --logo-wrap-size: 150px; --logo-halo-size: 180px; }
+      .obj { width: 64px; height: 64px; filter: blur(6px); }
+    }
+
+    @media (max-width: 480px) {
+      :root{ --logo-size: 88px; --logo-wrap-size: 120px; --logo-halo-size: 140px; }
+      /* reduce visual noise on very small screens */
+      .particle { display: none; }
+      .obj { display: none; }
+      .logo { box-shadow: 0 6px 18px rgba(0,0,0,0.45); }
+      .logo-halo { display: none; }
+      body { perspective: none; justify-content: flex-start; padding-top: 28px; }
+      /* let main content take available height so footer sits at bottom */
+      .content { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }
+      /* make footer flow with content instead of absolute */
+      footer { position: static; margin-top: 18px; width: 100%; text-align: center; padding: 10px 0; }
+      .error-text { font-size: 1rem; padding: 10px 16px; }
+    }
   </style>
 </head>
 <body>
   <!-- 3D background + particles -->
   <div class="bg" aria-hidden="true"></div>
 
-  <!-- logo with halo -->
-  <div class="logo-wrap">
-    <div class="logo-halo" aria-hidden="true"></div>
-    <img src="acm logo.jpg" alt="ACM SRM SIGAPP Logo" class="logo">
-  </div>
+  <main class="content">
+    <!-- logo with halo -->
+    <div class="logo-wrap">
+      <div class="logo-halo" aria-hidden="true"></div>
+      <img src="acm logo.jpg" alt="ACM SRM SIGAPP Logo" class="logo">
+    </div>
 
-  <h1>AI Escape Room</h1>
-  <div class="error-text">Oops 404! Wrong QR, Try Another one !</div>
+    <h1>AI Escape Room</h1>
+    <div class="error-text">Oops 404! Wrong QR, Try Another one !</div>
+  </main>
+
   <footer>© 2025 ACM SRM SIGAPP | All Rights Reserved</footer>
 
   <script>
@@ -160,19 +209,24 @@
     (function createParticles(){
       const bg = document.querySelector('.bg');
       if(!bg) return;
-      const COUNT = 18;
-      for(let i=0;i<COUNT;i++){
+      const isSmall = window.innerWidth <= 480;
+      // reduce particle count on small screens
+      const COUNT = isSmall ? parseInt(getComputedStyle(document.documentElement).getPropertyValue('--particle-count-small')) || 8 : parseInt(getComputedStyle(document.documentElement).getPropertyValue('--particle-count-large')) || 18;
+      // further reduce if device has low CPU (best-effort)
+      const hw = navigator.hardwareConcurrency || 4;
+      const effectiveCount = Math.max(0, Math.floor(COUNT * Math.min(1, hw / 4)));
+      for(let i=0;i<effectiveCount;i++){
         const el = document.createElement('div');
         el.className = 'particle';
-        const size = Math.floor(20 + Math.random()*140);
+        const size = Math.floor(12 + Math.random()*100) * (isSmall ? 0.8 : 1);
         el.style.width = size + 'px';
         el.style.height = size + 'px';
         el.style.left = (Math.random()*120 - 10) + '%';
         el.style.top = (Math.random()*120 - 10) + '%';
-        const dur = (10 + Math.random()*30).toFixed(2) + 's';
+        const dur = (8 + Math.random()*24).toFixed(2) + 's';
         el.style.setProperty('--dur', dur);
-        el.style.opacity = (0.06 + Math.random()*0.35).toString();
-        el.style.filter = 'blur(' + (4 + Math.random()*20) + 'px)';
+        el.style.opacity = (0.04 + Math.random()*0.28).toString();
+        el.style.filter = 'blur(' + (isSmall ? (2 + Math.random()*8) : (4 + Math.random()*18)) + 'px)';
         bg.appendChild(el);
       }
     })();
@@ -182,7 +236,10 @@
       if(reduce) return; // skip heavy motion when user prefers reduced motion
       const bg = document.querySelector('.bg');
       if(!bg) return;
-      const COUNT = 8;
+      const isSmall = window.innerWidth <= 480;
+      const hw = navigator.hardwareConcurrency || 4;
+      const baseCount = isSmall ? parseInt(getComputedStyle(document.documentElement).getPropertyValue('--obj-count-small')) || 3 : parseInt(getComputedStyle(document.documentElement).getPropertyValue('--obj-count-large')) || 8;
+      const COUNT = Math.max(0, Math.floor(baseCount * Math.min(1, hw / 4)));
       const objs = [];
       for(let i=0;i<COUNT;i++){
         const wrap = document.createElement('div');
@@ -192,7 +249,7 @@
         const vh = Math.max(document.documentElement.clientHeight, window.innerHeight || 0);
         const x = Math.random()*vw;
         const y = Math.random()*vh;
-        const z = (Math.random()*1400 - 700); // depth -700..700
+        const z = (Math.random()*1200 - 600); // depth -600..600
         // set base transform with translateZ for depth
         wrap.style.transform = `translate3d(${x}px, ${y}px, 0) translateZ(${z}px)`;
         // store base values for parallax
@@ -200,13 +257,13 @@
 
         const obj = document.createElement('div');
         obj.className = 'obj';
-        const size = Math.floor(40 + Math.random()*120);
+        const size = Math.floor((isSmall ? 30 : 40) + Math.random()* (isSmall ? 40 : 120));
         obj.style.width = size + 'px';
         obj.style.height = size + 'px';
-        obj.style.opacity = (0.45 + Math.random()*0.6).toString();
-        obj.style.filter = 'blur(' + (2 + Math.random()*12) + 'px)';
+        obj.style.opacity = (0.35 + Math.random()*0.6).toString();
+        obj.style.filter = 'blur(' + (isSmall ? (1 + Math.random()*6) : (2 + Math.random()*12)) + 'px)';
         // slightly different animation durations
-        obj.style.animationDuration = (6 + Math.random()*10).toFixed(2) + 's';
+        obj.style.animationDuration = (5 + Math.random()*8).toFixed(2) + 's';
 
         wrap.appendChild(obj);
         bg.appendChild(wrap);
@@ -214,7 +271,6 @@
       }
 
       // mouse parallax
-      let lastMove = {x:0,y:0};
       function onMove(e){
         const cw = document.documentElement.clientWidth;
         const ch = document.documentElement.clientHeight;
@@ -222,11 +278,11 @@
         const my = (e.clientY - ch/2) / (ch/2);
         objs.forEach(wrap => {
           const depth = parseFloat(wrap.dataset.baseZ) || 0;
-          const depthFactor = (depth / 1200); // -0.6 .. 0.6 approx
+          const depthFactor = (depth / 1200); // -0.5 .. 0.5 approx
           const bx = parseFloat(wrap.dataset.baseX) || 0;
           const by = parseFloat(wrap.dataset.baseY) || 0;
-          const offsetX = -mx * 40 * depthFactor; // shift more for deeper objects
-          const offsetY = -my * 30 * depthFactor;
+          const offsetX = -mx * 30 * depthFactor; // shift scaled for depth
+          const offsetY = -my * 22 * depthFactor;
           // subtle rotation by depth
           const rotY = mx * 6 * depthFactor;
           wrap.style.transform = `translate3d(${bx + offsetX}px, ${by + offsetY}px, 0) translateZ(${depth}px) rotateY(${rotY}deg)`;
@@ -234,9 +290,7 @@
       }
 
       window.addEventListener('mousemove', onMove, {passive:true});
-      window.addEventListener('touchmove', function(ev){
-        if(ev.touches && ev.touches[0]) onMove(ev.touches[0]);
-      }, {passive:true});
+      window.addEventListener('touchmove', function(ev){ if(ev.touches && ev.touches[0]) onMove(ev.touches[0]); }, {passive:true});
 
       // small idle animation to slowly adjust positions over time
       setInterval(()=>{
@@ -244,10 +298,10 @@
           const bx = parseFloat(wrap.dataset.baseX);
           const by = parseFloat(wrap.dataset.baseY);
           // nudge base positions slightly
-          wrap.dataset.baseX = bx + (Math.random()-0.5)*8;
-          wrap.dataset.baseY = by + (Math.random()-0.5)*6;
+          wrap.dataset.baseX = bx + (Math.random()-0.5)*6;
+          wrap.dataset.baseY = by + (Math.random()-0.5)*4;
         });
-      }, 1800);
+      }, 2200);
     })();
   </script>
 </body>
